@@ -9,14 +9,18 @@ import React, {
 } from 'react';
 import {
   Animated,
+  Easing,
   PanResponder,
   Pressable,
   StyleSheet,
   View,
+  type StyleProp,
   type ViewInstance,
+  type ViewStyle,
 } from 'react-native';
 import { subscribeToGamepad } from '../services/NexusGamepad';
 import { useReduceMotion } from '../hooks/useReduceMotion';
+import { withAlpha } from '../theme/colorUtils';
 import { useLauncherPalette } from '../theme/ThemeContext';
 import { mapGamepadEvent } from './mapInput';
 import { pickFocusTarget, type Rect } from './navigation';
@@ -331,6 +335,8 @@ interface FocusableProps
   layer?: number;
   enabled?: boolean;
   ringRadius?: number;
+  /** Extra style applied only while this target has visible gamepad focus. */
+  focusedStyle?: StyleProp<ViewStyle>;
   /** External ref to the underlying view, useful for scroll-into-view. */
   viewRef?: React.Ref<ViewInstance>;
 }
@@ -347,6 +353,7 @@ export function Focusable({
   layer = 0,
   enabled = true,
   style,
+  focusedStyle,
   ringRadius = 14,
   accessibilityState,
   disabled,
@@ -389,6 +396,10 @@ export function Focusable({
   }, [register, id, priority, layer, enabled, disabled]);
 
   const focused = enabled && !disabled && focusedId === id;
+  const resolvedStyle = ({pressed}: {pressed: boolean}) => [
+    typeof style === 'function' ? style({pressed}) : style,
+    focused && focusRingVisible ? focusedStyle : null,
+  ];
 
   return (
     <Pressable
@@ -417,7 +428,7 @@ export function Focusable({
         ...accessibilityState,
         selected: accessibilityState?.selected ?? focused,
       }}
-      style={style}
+      style={resolvedStyle}
     >
       {children}
       {focused && focusRingVisible ? (
@@ -438,6 +449,7 @@ function FocusRing({
 }): React.JSX.Element {
   const reduceMotion = useReduceMotion();
   const progress = useRef(new Animated.Value(0)).current;
+  const pulse = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (reduceMotion) {
@@ -454,26 +466,92 @@ function FocusRing({
     return () => animation.stop();
   }, [progress, reduceMotion]);
 
+  useEffect(() => {
+    if (reduceMotion) {
+      pulse.setValue(0);
+      return;
+    }
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 900,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0,
+          duration: 900,
+          easing: Easing.in(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [pulse, reduceMotion]);
+
   const scale = progress.interpolate({
     inputRange: [0, 1],
     outputRange: [0.92, 1],
   });
+  const haloOpacity = pulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.5, 0.08],
+  });
+  const haloScale = pulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.04],
+  });
+  const fillOpacity = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 0.12],
+  });
 
   return (
-    <Animated.View
-      testID={`${id}:focus-ring`}
-      pointerEvents="none"
-      style={[
-        styles.ring,
-        {
-          borderColor: color,
-          borderRadius: radius,
-          shadowColor: color,
-          opacity: progress,
-          transform: [{scale}],
-        },
-      ]}
-    />
+    <>
+      <Animated.View
+        testID={`${id}:focus-fill`}
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: color,
+            borderRadius: radius,
+            opacity: fillOpacity,
+          },
+        ]}
+      />
+      <Animated.View
+        testID={`${id}:focus-glow`}
+        pointerEvents="none"
+        style={[
+          styles.ring,
+          styles.glow,
+          {
+            borderColor: withAlpha(color, 0.7),
+            borderRadius: radius + 6,
+            shadowColor: color,
+            opacity: haloOpacity,
+            transform: [{scale: haloScale}],
+          },
+        ]}
+      />
+      <Animated.View
+        testID={`${id}:focus-ring`}
+        pointerEvents="none"
+        style={[
+          styles.ring,
+          {
+            borderColor: color,
+            borderRadius: radius,
+            shadowColor: color,
+            opacity: progress,
+            transform: [{scale}],
+          },
+        ]}
+      />
+    </>
   );
 }
 
@@ -487,5 +565,10 @@ const styles = StyleSheet.create({
     shadowOffset: {width: 0, height: 0},
     shadowOpacity: 0.85,
     shadowRadius: 8,
+  },
+  glow: {
+    borderWidth: 5,
+    shadowOpacity: 0.5,
+    shadowRadius: 14,
   },
 });

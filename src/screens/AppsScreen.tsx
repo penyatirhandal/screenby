@@ -17,6 +17,7 @@ import { Focusable } from '../gamepad/GamepadProvider';
 import { useLauncherApps } from '../hooks/useLauncherApps';
 import { NexusNative } from '../services/NexusNative';
 import { useLauncherPalette } from '../theme/ThemeContext';
+import { withAlpha } from '../theme/colorUtils';
 import { useTypography } from '../theme/TypographyContext';
 import type { LauncherApp, PinnedGame } from '../types';
 import { ActionMenu, type MenuOption } from '../components/ActionMenu';
@@ -75,6 +76,22 @@ export function AppsScreen({
         app.packageName.toLowerCase().includes(needle),
     );
   }, [apps, query]);
+
+  const focusedAppStyle = useMemo(
+    () => ({
+      backgroundColor: withAlpha(palette.primary, 0.16),
+      borderColor: palette.primary,
+      transform: [{ scale: 1.04 }],
+      shadowColor: palette.primary,
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 0.65,
+      shadowRadius: 12,
+      elevation: 8,
+      position: 'relative' as const,
+      zIndex: 2,
+    }),
+    [palette.primary],
+  );
 
   const columns = Math.max(3, Math.min(7, Math.floor((width - 100) / 138)));
 
@@ -251,6 +268,7 @@ export function AppsScreen({
               { borderColor: palette.glassBorder },
               pressed && styles.pressed,
             ]}
+            focusedStyle={focusedAppStyle}
             onPress={() => openApp(item)}
             onLongPress={() => setMenuApp(item)}
             onFocus={() => {

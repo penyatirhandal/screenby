@@ -76,6 +76,7 @@ interface SettingsScreenProps {
   onRefreshPlatform: (id: string) => Promise<number>;
   platformSheet: GamePlatform | null | undefined;
   onPlatformSheetChange: (value: GamePlatform | null | undefined) => void;
+  onRefreshEmulators?: () => Promise<void>;
 }
 
 export function SettingsScreen({
@@ -98,6 +99,7 @@ export function SettingsScreen({
   onRefreshPlatform,
   platformSheet,
   onPlatformSheetChange,
+  onRefreshEmulators,
 }: SettingsScreenProps): React.JSX.Element | null {
   const palette = useLauncherPalette();
   const { fonts, scaled } = useTypography();
@@ -642,6 +644,7 @@ export function SettingsScreen({
         emulatorOptions={emulatorOptions}
         onClose={() => onPlatformSheetChange(undefined)}
         onSubmit={submitPlatform}
+        onRefreshEmulators={onRefreshEmulators}
       />
     </View>
   );

@@ -41,6 +41,7 @@ sistem Android. APK dibangun otomatis melalui **GitHub Actions** — tanpa Andro
 4. Di tab GAMES tekan tahan game → **Play**, **Edit**, atau **Dismiss**.
 5. Setelah layar mati lalu menyala, geser ke atas pada lock screen untuk masuk ke **DESKTOP**.
 6. **Settings** → pilih widget, font, ukuran font, wallpaper, lalu “Pakai sebagai wallpaper sistem”.
+7. **Settings → PLATFORM → TAMBAH PLATFORM** untuk emulator; daftar emulator diperbarui otomatis saat launcher kembali aktif atau saat sheet dibuka.
 
 Metadata game (tahun rilis, genre, developer, publisher) diisi manual lewat **Edit** karena
 Android tidak menyediakan data tersebut.
@@ -58,6 +59,8 @@ Android tidak menyediakan data tersebut.
 | Stick analog | Diterjemahkan ke arah D-pad dengan dead zone |
 
 Focus ring ditampilkan saat item dipilih gamepad; touch tetap berfungsi seperti biasa.
+Tile aplikasi yang difokuskan juga mendapat efek halo berdenyut, warna aksen, dan sedikit
+membesar agar lebih jelas terlihat.
 Pada layar kunci, A dapat menggantikan swipe-up (geser tetap didukung).
 
 Untuk gamepad fisik, hubungkan via Bluetooth atau jalankan `scrcpy --gamepad=uhid`

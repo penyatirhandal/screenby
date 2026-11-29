@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useState} from 'react';
+import {AppState, type AppStateStatus} from 'react-native';
 import {
   extensionsForApp,
   isKnownEmulator,
@@ -23,32 +24,43 @@ export interface GamePlatformsController {
     patch: Partial<GameMetadata>,
   ) => Promise<void>;
   refreshGames: (id: string) => Promise<number>;
+  /** Re-reads installed APKs so emulators installed after launch appear. */
+  refreshEmulators: () => Promise<void>;
 }
 
 function newId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+interface InstalledAppLike {
+  label: string;
+  packageName: string;
+}
+
 /** Every option must be backed by an APK that is currently installed. */
-function buildOptions(
-  installed: {label: string; packageName: string}[],
+export function buildOptions(
+  installed: InstalledAppLike[],
 ): EmulatorOption[] {
-  return installed
-    .filter(app => Boolean(app.packageName))
-    .map(app => ({
+  const byPackage = new Map<string, EmulatorOption>();
+  installed.forEach(app => {
+    if (!app.packageName || byPackage.has(app.packageName)) {
+      return;
+    }
+    byPackage.set(app.packageName, {
       id: `installed:${app.packageName}`,
       label: app.label,
       packageName: app.packageName,
       extensions: extensionsForApp(app.label, app.packageName),
-    }))
-    .sort((a, b) => {
-      const aKnown = isKnownEmulator(a.label, a.packageName) ? 0 : 1;
-      const bKnown = isKnownEmulator(b.label, b.packageName) ? 0 : 1;
-      if (aKnown !== bKnown) {
-        return aKnown - bKnown;
-      }
-      return a.label.localeCompare(b.label);
     });
+  });
+  return Array.from(byPackage.values()).sort((a, b) => {
+    const aKnown = isKnownEmulator(a.label, a.packageName) ? 0 : 1;
+    const bKnown = isKnownEmulator(b.label, b.packageName) ? 0 : 1;
+    if (aKnown !== bKnown) {
+      return aKnown - bKnown;
+    }
+    return a.label.localeCompare(b.label);
+  });
 }
 
 /** Keeps user-created emulator platforms and the ROMs found in their folders. */
@@ -59,18 +71,22 @@ export function useGamePlatforms(): GamePlatformsController {
   );
   const [loading, setLoading] = useState(true);
 
+  const refreshEmulators = useCallback(async () => {
+    try {
+      const installed = await NexusNative.getInstalledApps();
+      setEmulatorOptions(buildOptions(installed));
+    } catch {
+      // Keep the last known list; a transient failure must not clear options.
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
-    Promise.all([
-      loadPlatforms(),
-      NexusNative.getInstalledApps().catch(() => []),
-    ])
-      .then(([stored, installed]) => {
-        if (!active) {
-          return;
+    loadPlatforms()
+      .then(stored => {
+        if (active) {
+          setPlatforms(stored);
         }
-        setPlatforms(stored);
-        setEmulatorOptions(buildOptions(installed));
       })
       .catch(() => undefined)
       .finally(() => {
@@ -78,10 +94,22 @@ export function useGamePlatforms(): GamePlatformsController {
           setLoading(false);
         }
       });
+    refreshEmulators();
+
+    const subscription = AppState.addEventListener(
+      'change',
+      (state: AppStateStatus) => {
+        if (active && state === 'active') {
+          refreshEmulators();
+        }
+      },
+    );
+
     return () => {
       active = false;
+      subscription.remove();
     };
-  }, []);
+  }, [refreshEmulators]);
 
   const add = useCallback(async (input: PlatformInput) => {
     const platform: GamePlatform = {
@@ -189,6 +217,7 @@ export function useGamePlatforms(): GamePlatformsController {
     update,
     updateGame,
     refreshGames,
+    refreshEmulators,
   };
 }
 

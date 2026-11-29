@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text, type ViewStyle } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { Focusable, GamepadProvider } from '../src/gamepad/GamepadProvider';
 import type { GamepadEvent } from '../src/gamepad/types';
@@ -20,10 +20,18 @@ function emitGamepad(event: GamepadEvent): void {
   listener?.(event);
 }
 
-function Harness(): React.JSX.Element {
+function Harness({
+  focusedStyle,
+}: {
+  focusedStyle?: ViewStyle;
+}): React.JSX.Element {
   return (
     <GamepadProvider handlers={{ onBack: () => undefined }}>
-      <Focusable id="target" onPress={() => undefined}>
+      <Focusable
+        id="target"
+        onPress={() => undefined}
+        focusedStyle={focusedStyle}
+      >
         <Text>Target</Text>
       </Focusable>
     </GamepadProvider>
@@ -66,6 +74,52 @@ describe('gamepad focus ring modality', () => {
     });
 
     expect(ringCount()).toBe(0);
+
+    ReactTestRenderer.act(() => {
+      renderer?.unmount();
+    });
+  });
+
+  it('applies focusedStyle only while gamepad focus is visible', () => {
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    ReactTestRenderer.act(() => {
+      renderer = ReactTestRenderer.create(
+        <Harness focusedStyle={{ opacity: 0.42 }} />,
+      );
+    });
+
+    const targetOpacity = () => {
+      const target = renderer?.root.findByProps({ testID: 'target' });
+      const style = target?.props.style;
+      const resolved = typeof style === 'function' ? style({ pressed: false }) : style;
+      return StyleSheet.flatten(resolved)?.opacity;
+    };
+
+    expect(targetOpacity()).toBeUndefined();
+
+    ReactTestRenderer.act(() => {
+      emitGamepad({
+        type: 'key',
+        keyCode: 96,
+        action: 'down',
+        repeat: false,
+        source: 129,
+        deviceName: 'Gamepad',
+      });
+    });
+
+    expect(targetOpacity()).toBe(0.42);
+
+    ReactTestRenderer.act(() => {
+      const root = renderer?.root.findByProps({ testID: 'gamepad-root' });
+      root?.props.onStartShouldSetResponderCapture?.({
+        nativeEvent: { touches: [{}] },
+        touchHistory: { numberActiveTouches: 1 },
+      });
+    });
+
+    expect(targetOpacity()).toBeUndefined();
 
     ReactTestRenderer.act(() => {
       renderer?.unmount();

@@ -651,6 +651,7 @@ export function LauncherRoot({
             onRefreshPlatform={platforms.refreshGames}
             platformSheet={platformSheet}
             onPlatformSheetChange={setPlatformSheet}
+            onRefreshEmulators={platforms.refreshEmulators}
           />
         </ScreenTransition>
       ) : null}

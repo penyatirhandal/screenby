@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -32,6 +32,8 @@ interface PlatformSheetProps {
   emulatorOptions: EmulatorOption[];
   onClose: () => void;
   onSubmit: (input: PlatformInput) => Promise<void>;
+  /** Called when the sheet opens so newly installed emulators are listed. */
+  onRefreshEmulators?: () => Promise<void>;
 }
 
 interface FormState {
@@ -56,6 +58,7 @@ export function PlatformSheet({
   emulatorOptions,
   onClose,
   onSubmit,
+  onRefreshEmulators,
 }: PlatformSheetProps): React.JSX.Element {
   const palette = useLauncherPalette();
   const {fonts, scaled} = useTypography();
@@ -64,16 +67,24 @@ export function PlatformSheet({
   const [showEmulators, setShowEmulators] = useState(false);
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Options can refresh while the sheet is open; use the latest list without
+  // resetting a form the user is still editing.
+  const optionsRef = useRef(emulatorOptions);
+  optionsRef.current = emulatorOptions;
 
   useEffect(() => {
     if (!visible) {
       return;
     }
     if (platform) {
-      const option = findEmulatorOption(emulatorOptions, platform);
+      const option = findEmulatorOption(optionsRef.current, platform);
       setForm({
         name: platform.name,
-        emulatorId: option?.id ?? '',
+        emulatorId:
+          option?.id ??
+          (platform.emulatorPackage
+            ? `installed:${platform.emulatorPackage}`
+            : ''),
         extensions: platform.extensions.join(', '),
         folderUri: platform.folderUri,
         folderName: platform.folderName,
@@ -83,7 +94,13 @@ export function PlatformSheet({
     }
     setQuery('');
     setShowEmulators(false);
-  }, [visible, platform, emulatorOptions]);
+  }, [visible, platform]);
+
+  useEffect(() => {
+    if (visible) {
+      onRefreshEmulators?.();
+    }
+  }, [visible, onRefreshEmulators]);
 
   const setField = (key: keyof FormState, value: string) => {
     setForm(previous => ({...previous, [key]: value}));
