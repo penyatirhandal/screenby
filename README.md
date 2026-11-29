@@ -59,8 +59,8 @@ Android tidak menyediakan data tersebut.
 | Stick analog | Diterjemahkan ke arah D-pad dengan dead zone |
 
 Focus ring ditampilkan saat item dipilih gamepad; touch tetap berfungsi seperti biasa.
-Tile aplikasi yang difokuskan juga mendapat efek halo berdenyut, warna aksen, dan sedikit
-membesar agar lebih jelas terlihat.
+Tile aplikasi dan kartu game (GAMES/platform) yang difokuskan juga mendapat efek halo
+berdenyut, warna aksen, dan animasi sedikit membesar agar lebih jelas terlihat.
 Pada layar kunci, A dapat menggantikan swipe-up (geser tetap didukung).
 
 Untuk gamepad fisik, hubungkan via Bluetooth atau jalankan `scrcpy --gamepad=uhid`

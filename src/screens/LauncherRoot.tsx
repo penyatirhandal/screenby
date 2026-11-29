@@ -62,6 +62,8 @@ function platformGameAsPinned(
 
 const APPS_LOADING_MIN_MS = 450;
 const APPS_LOADING_FALLBACK_MS = 2500;
+const BOOT_LOADING_MIN_MS = 1200;
+const BOOT_LOADING_FALLBACK_MS = 4000;
 
 interface LauncherRootProps {
   theme: LauncherThemeController;
@@ -90,9 +92,12 @@ export function LauncherRoot({
   const [platformEditGame, setPlatformEditGame] =
     useState<PlatformGameRef | null>(null);
   const [appsLoading, setAppsLoading] = useState(false);
+  const [bootLoading, setBootLoading] = useState(true);
   const appsOpenedAt = useRef(0);
   const appsMinTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const appsNavTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bootStartedAt = useRef(Date.now());
+  const bootMinTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const library = useGameLibrary();
   const platforms = useGamePlatforms();
   const wallpaper = useWallpaper();
@@ -161,6 +166,39 @@ export function LauncherRoot({
     return () => clearTimeout(timer);
   }, [appsLoading]);
 
+  // Keep the startup overlay up until settings, games, platforms and wallpaper
+  // are loaded, but long enough that the animation does not flicker by.
+  const initialDataReady =
+    settings.loaded &&
+    !library.loading &&
+    !platforms.loading &&
+    !wallpaper.loading;
+
+  useEffect(() => {
+    if (!initialDataReady || bootMinTimer.current) {
+      return;
+    }
+    const remaining = Math.max(
+      0,
+      BOOT_LOADING_MIN_MS - (Date.now() - bootStartedAt.current),
+    );
+    bootMinTimer.current = setTimeout(() => {
+      bootMinTimer.current = null;
+      setBootLoading(false);
+    }, remaining);
+  }, [initialDataReady]);
+
+  useEffect(() => {
+    if (!bootLoading) {
+      return;
+    }
+    const timer = setTimeout(
+      () => setBootLoading(false),
+      BOOT_LOADING_FALLBACK_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [bootLoading]);
+
   useEffect(
     () => () => {
       if (appsMinTimer.current) {
@@ -168,6 +206,9 @@ export function LauncherRoot({
       }
       if (appsNavTimer.current) {
         clearTimeout(appsNavTimer.current);
+      }
+      if (bootMinTimer.current) {
+        clearTimeout(bootMinTimer.current);
       }
     },
     [],
@@ -724,6 +765,7 @@ export function LauncherRoot({
         onClose={closeGameMenu}
       />
 
+      <AppsLoadingOverlay visible={bootLoading} label="Memuat launcher..." />
       <AppsLoadingOverlay visible={appsLoading} />
     </GamepadProvider>
   );

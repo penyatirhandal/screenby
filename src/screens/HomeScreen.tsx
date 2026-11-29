@@ -230,6 +230,15 @@ export function HomeScreen({
     () => chunkGames(visibleGames, gameRows),
     [visibleGames, gameRows],
   );
+  const focusedGameStyle = useMemo(
+    () => ({
+      borderColor: palette.primary,
+      backgroundColor: withAlpha(palette.primary, 0.08),
+      position: 'relative' as const,
+      zIndex: 2,
+    }),
+    [palette.primary],
+  );
   const gameColumnStep = gameCardSize + GAME_GAP;
   const gameSidePadding =
     gameColumns.length <= 1
@@ -275,11 +284,13 @@ export function HomeScreen({
                   <Focusable
                     key={item.key}
                     id={`tab:${item.key}`}
+                    priority={active ? 1 : 0}
                     onPress={() => onTabChange(item.key)}
                     accessibilityRole="tab"
                     accessibilityState={{selected: active}}
                     accessibilityLabel={`Tab ${item.label}`}
                     ringRadius={8}
+                    focusScale={1}
                     style={({pressed}: {pressed: boolean}) => [
                       styles.tab,
                       {
@@ -413,6 +424,8 @@ export function HomeScreen({
                       accessibilityRole="button"
                       accessibilityLabel={`Mainkan ${displayName(item)}`}
                       ringRadius={18}
+                      focusedStyle={focusedGameStyle}
+                      focusScale={1.02}
                       style={({pressed}) => [
                         styles.gameCard,
                         {
@@ -1394,6 +1407,15 @@ function PlatformGameGrid({
     () => chunkGames(items, rows),
     [items, rows],
   );
+  const focusedGameStyle = useMemo(
+    () => ({
+      borderColor: palette.primary,
+      backgroundColor: withAlpha(palette.primary, 0.08),
+      position: 'relative' as const,
+      zIndex: 2,
+    }),
+    [palette.primary],
+  );
   const step = cardSize + GAME_GAP;
   const sidePadding =
     columns.length <= 1
@@ -1470,6 +1492,8 @@ function PlatformGameGrid({
                 accessibilityRole="button"
                 accessibilityLabel={`Mainkan ${item.name}`}
                 ringRadius={18}
+                focusedStyle={focusedGameStyle}
+                focusScale={1.02}
                 style={({pressed}) => [
                   styles.gameCard,
                   {
@@ -1786,7 +1810,7 @@ const styles = StyleSheet.create({
   gameRowContent: {
     gap: GAME_GAP,
     alignItems: 'center',
-    paddingVertical: 2,
+    paddingVertical: 10,
   },
   gameColumn: {
     gap: GAME_GAP,
@@ -1795,12 +1819,12 @@ const styles = StyleSheet.create({
   gameCard: {
     borderRadius: 18,
     borderWidth: 1,
-    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'flex-end',
   },
   gameCardFade: {
     ...StyleSheet.absoluteFill,
+    borderRadius: 18,
   },
   gameCardLabel: {
     textAlign: 'center',
@@ -1857,9 +1881,11 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     width: undefined,
     height: undefined,
+    borderRadius: 18,
   },
   artworkFallback: {
     ...StyleSheet.absoluteFill,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },

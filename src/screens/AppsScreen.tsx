@@ -79,14 +79,8 @@ export function AppsScreen({
 
   const focusedAppStyle = useMemo(
     () => ({
-      backgroundColor: withAlpha(palette.primary, 0.16),
+      backgroundColor: withAlpha(palette.primary, 0.08),
       borderColor: palette.primary,
-      transform: [{ scale: 1.04 }],
-      shadowColor: palette.primary,
-      shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: 0.65,
-      shadowRadius: 12,
-      elevation: 8,
       position: 'relative' as const,
       zIndex: 2,
     }),
@@ -269,6 +263,7 @@ export function AppsScreen({
               pressed && styles.pressed,
             ]}
             focusedStyle={focusedAppStyle}
+            focusScale={1.04}
             onPress={() => openApp(item)}
             onLongPress={() => setMenuApp(item)}
             onFocus={() => {

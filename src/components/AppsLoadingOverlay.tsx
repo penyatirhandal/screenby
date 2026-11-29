@@ -14,11 +14,13 @@ import { useTypography } from '../theme/TypographyContext';
 
 interface AppsLoadingOverlayProps {
   visible: boolean;
+  label?: string;
 }
 
-/** Covers the brief blank frame between tapping Apps and the drawer being ready. */
+/** Covers the brief blank frame before a screen's content is ready. */
 export function AppsLoadingOverlay({
   visible,
+  label = 'Memuat aplikasi...',
 }: AppsLoadingOverlayProps): React.JSX.Element | null {
   const palette = useLauncherPalette();
   const { fonts, scaled } = useTypography();
@@ -52,7 +54,7 @@ export function AppsLoadingOverlay({
         { backgroundColor: withAlpha(palette.background, 0.94), opacity },
       ]}
       accessible
-      accessibilityLabel="Memuat aplikasi"
+      accessibilityLabel={label.replace('...', '')}
     >
       {reduceMotion ? (
         <ActivityIndicator size="large" color={palette.primary} />
@@ -74,7 +76,7 @@ export function AppsLoadingOverlay({
           },
         ]}
       >
-        Memuat aplikasi...
+        {label}
       </Text>
     </Animated.View>
   );

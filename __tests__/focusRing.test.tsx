@@ -80,6 +80,40 @@ describe('gamepad focus ring modality', () => {
     });
   });
 
+  it('resolves function styles into a plain style array for Animated', () => {
+    let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+
+    ReactTestRenderer.act(() => {
+      renderer = ReactTestRenderer.create(
+        <GamepadProvider handlers={{ onBack: () => undefined }}>
+          <Focusable
+            id="sized"
+            style={({ pressed }) => [
+              { width: 120, height: 80 },
+              pressed && { opacity: 0.5 },
+            ]}
+          >
+            <Text>Sized</Text>
+          </Focusable>
+        </GamepadProvider>,
+      );
+    });
+
+    const node = renderer?.root.findByProps({ testID: 'sized' });
+    const style = node?.props.style;
+    const resolved =
+      typeof style === 'function' ? style({ pressed: false }) : style;
+    const flat = StyleSheet.flatten(resolved);
+
+    expect(flat?.width).toBe(120);
+    expect(flat?.height).toBe(80);
+    expect(flat?.transform).toBeDefined();
+
+    ReactTestRenderer.act(() => {
+      renderer?.unmount();
+    });
+  });
+
   it('applies focusedStyle only while gamepad focus is visible', () => {
     let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
 

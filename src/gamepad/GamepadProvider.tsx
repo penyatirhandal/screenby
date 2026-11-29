@@ -53,6 +53,7 @@ interface GamepadContextValue {
 }
 
 const GamepadContext = createContext<GamepadContextValue | null>(null);
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const MOVE_THROTTLE_MS = 220;
 export const FOCUS_RING_TIMEOUT_MS = 4000;
 
@@ -337,6 +338,8 @@ interface FocusableProps
   ringRadius?: number;
   /** Extra style applied only while this target has visible gamepad focus. */
   focusedStyle?: StyleProp<ViewStyle>;
+  /** Spring scale applied while this target has visible gamepad focus. */
+  focusScale?: number;
   /** External ref to the underlying view, useful for scroll-into-view. */
   viewRef?: React.Ref<ViewInstance>;
 }
@@ -349,20 +352,25 @@ export function Focusable({
   onFocus,
   onLongPress,
   onPressIn,
+  onPressOut,
   priority = 0,
   layer = 0,
   enabled = true,
   style,
   focusedStyle,
+  focusScale = 1,
   ringRadius = 14,
   accessibilityState,
   disabled,
   viewRef,
   ...rest
 }: FocusableProps): React.JSX.Element {
+  const [pressed, setPressed] = useState(false);
   const {focusedId, focusRingVisible, hideFocusRing, register} =
     useGamepadFocus();
   const palette = useLauncherPalette();
+  const reduceMotion = useReduceMotion();
+  const scale = useRef(new Animated.Value(1)).current;
   const ref = useRef<ViewInstance | null>(null);
   const onPressRef = useRef(onPress);
   const onFocusRef = useRef(onFocus);
@@ -396,20 +404,46 @@ export function Focusable({
   }, [register, id, priority, layer, enabled, disabled]);
 
   const focused = enabled && !disabled && focusedId === id;
-  const resolvedStyle = ({pressed}: {pressed: boolean}) => [
+
+  useEffect(() => {
+    const toValue = focused && focusRingVisible ? focusScale : 1;
+    if (reduceMotion) {
+      scale.setValue(toValue);
+      return;
+    }
+    const animation = Animated.spring(scale, {
+      toValue,
+      friction: 7,
+      tension: 180,
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [focused, focusRingVisible, focusScale, reduceMotion, scale]);
+
+  // AnimatedPressable cannot resolve a function style (it is wrapped into an
+  // array, so Pressable never invokes it and all layout styles are dropped).
+  // Resolve the pressed variant ourselves and hand Animated a plain array.
+  const resolvedStyle = [
     typeof style === 'function' ? style({pressed}) : style,
     focused && focusRingVisible ? focusedStyle : null,
+    {transform: [{scale}]},
   ];
 
   return (
-    <Pressable
+    <AnimatedPressable
       ref={setRef}
       testID={id}
       {...rest}
       focusable={false}
       onPressIn={event => {
+        setPressed(true);
         hideFocusRing();
         onPressIn?.(event);
+      }}
+      onPressOut={event => {
+        setPressed(false);
+        onPressOut?.(event);
       }}
       onLongPress={
         onLongPress
@@ -420,6 +454,7 @@ export function Focusable({
           : undefined
       }
       onPress={() => {
+        setPressed(false);
         hideFocusRing();
         onPressRef.current?.();
       }}
@@ -434,7 +469,7 @@ export function Focusable({
       {focused && focusRingVisible ? (
         <FocusRing id={id} color={palette.primary} radius={ringRadius} />
       ) : null}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -501,11 +536,11 @@ function FocusRing({
   });
   const haloScale = pulse.interpolate({
     inputRange: [0, 1],
-    outputRange: [1, 1.04],
+    outputRange: [1, 1.02],
   });
   const fillOpacity = progress.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, 0.12],
+    outputRange: [0, 0.06],
   });
 
   return (
@@ -563,12 +598,12 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     borderWidth: 2,
     shadowOffset: {width: 0, height: 0},
-    shadowOpacity: 0.85,
-    shadowRadius: 8,
+    shadowOpacity: 0.7,
+    shadowRadius: 5,
   },
   glow: {
-    borderWidth: 5,
-    shadowOpacity: 0.5,
-    shadowRadius: 14,
+    borderWidth: 3,
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
   },
 });
